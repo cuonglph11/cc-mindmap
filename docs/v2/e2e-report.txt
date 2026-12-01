@@ -1,0 +1,165 @@
+# cc-mindmap v2 e2e  2026-12-01T11:22:50.192Z  claude 2.1.333 (Claude Code)
+
+## 1. Providers + Verify
+PASS  Verify catches a wrong key  — HTTP 401 (up-a-model): invalid x-api-key
+PASS  error message does not echo the key
+PASS  Verify catches a dead endpoint  — Request failed: fetch failed
+PASS  Save is refused without a successful Verify  — Run Verify first (it must succeed for exactly this config)
+PASS  Verify OK for e2e-a  — OK — up-a-model + up-a-small answered
+PASS  Saved e2e-a  — hint ••••e9c7
+PASS  Verify OK for e2e-b  — OK — up-b-model answered
+PASS  Saved e2e-b  — hint ••••e688
+PASS  provider list = system default + 2 external  — default,e2e-a,e2e-b
+PASS  key is in the macOS Keychain
+PASS  Verify works for the system default provider (real `claude -p ping`)  — OK — default claude answered: Pong. I'm here and ready. What do you need?
+
+## 2. Agents (native files) bound to providers
+PASS  create parent-a (provider A)
+PASS  create sub-b (provider B)
+PASS  native file has model alias, no key
+--- .claude/agents/sub-b.md ---
+---
+name: sub-b
+description: "Subagent on provider B."
+model: ccm-e2e-b
+x-ccm-managed: true
+---
+
+Reply with one word.
+
+--- providers/e2e-a.json (mode 600) ---
+{
+  "env": {
+    "ANTHROPIC_BASE_URL": "http://127.0.0.1:7792",
+    "ANTHROPIC_MODEL": "ccm-e2e-a",
+    "ANTHROPIC_DEFAULT_SONNET_MODEL": "ccm-e2e-a",
+    "ANTHROPIC_DEFAULT_OPUS_MODEL": "ccm-e2e-a",
+    "ANTHROPIC_DEFAULT_HAIKU_MODEL": "ccm-e2e-a-small",
+    "ANTHROPIC_SMALL_FAST_MODEL": "ccm-e2e-a-small",
+    "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1"
+  },
+  "apiKeyHelper": "cat '<CCM_HOME>/proxy-token'",
+  "permissions": {
+    "defaultMode": "default"
+  }
+}
+## 3. Launch parent-a from the dashboard API (real claude in tmux)
+PASS  POST /api/tasks 201
+--- tmux pane (tail) ---
+❯ Delegate a ping to sub-b and report the answer.
+⏺ sub-b(ping sub)
+  ⎿  Backgrounded agent (↓ to manage · ctrl+o to expand)
+⏺ Agent "ping sub" finished · 0s
+⏺ [A] pong (model=up-a-model)
+✻ Sautéed for 0s · done 6:22 pm
+───────────────────────────────────────────────────────────────────── parent-a ─
+❯ 
+────────────────────────────────────────────────────────────────────────────────
+  ⬆ /gsd-update │ ccm-e2e-a │ ccm-e2e-proj ░░░░░░░░░░ 0%
+  ⏸ manual mode on · /tasks to see subagents
+  ⚠ claude.ai connectors are disabled because ANTHROPIC_API_KEY or another au…
+--- proxy.log ---
+{"t":"2026-12-01T11:22:58.433Z","alias":"ccm-e2e-a","provider":"e2e-a","upstreamModel":"up-a-model","path":"/v1/messages","stream":true,"status":200,"ms":37}
+{"t":"2026-12-01T11:22:58.482Z","alias":"ccm-e2e-b","provider":"e2e-b","upstreamModel":"up-b-model","path":"/v1/messages","stream":true,"status":200,"ms":23}
+{"t":"2026-12-01T11:22:58.532Z","alias":"ccm-e2e-a","provider":"e2e-a","upstreamModel":"up-a-model","path":"/v1/messages","stream":true,"status":200,"ms":3}
+--- mock A received 2 request(s), models: up-a-model  | mock B received 1, models: up-b-model
+PASS  parent session answered through provider A (upstream model up-a-*)
+PASS  subagent request reached provider B with its own key (up-b-model)
+PASS  no request for B went to A and vice versa
+PASS  proxy log shows both providers
+--- transcripts with "pong": 1959baa5-8ea9-49d7-8f67-2c485fa509e3.jsonl, 5654a84e-e3b9-4a9a-bb11-78da5c6ee6aa.jsonl, eb0b626c-6bd9-4c76-9063-da49b82cd4a6.jsonl, 3496eb64-8982-4668-ace3-164a9dcba510.jsonl, c585f83d-aa9e-43ac-aa2f-2c2aa7c91857.jsonl, 392459b0-90f9-49a0-848b-d76bcd26af6b/subagents/agent-a8e42af7441c72baf.jsonl, da74df27-6e85-437b-b59f-ccbf560eb47d.jsonl, 392459b0-90f9-49a0-848b-d76bcd26af6b.jsonl, 65059672-d47f-4161-bc95-d38655f4857f.jsonl, 2b8693e9-d698-41ad-a316-a22f6dd11ca7.jsonl, 1959baa5-8ea9-49d7-8f67-2c485fa509e3/subagents/agent-ade1a816902943758.jsonl, 1646ac61-82ef-4cbe-a23c-66e2ac44e5d9.jsonl, 5654a84e-e3b9-4a9a-bb11-78da5c6ee6aa/subagents/agent-a7ff7a88d7af2effb.jsonl, 014766f6-f4ba-4bd2-bd30-9dd13af64be2.jsonl, c585f83d-aa9e-43ac-aa2f-2c2aa7c91857/subagents/agent-ae24edbf4dbaf8abc.jsonl, eb0b626c-6bd9-4c76-9063-da49b82cd4a6/subagents/agent-a010574bda2a81e18.jsonl, d5a7c634-0720-494a-81a4-b4f46c9217e2/subagents/agent-ae31ee99529180ef2.jsonl, 8aed282c-903c-43bb-a375-1f82ceaccbd4/subagents/agent-a34a392e45c1c477f.jsonl, 2b8693e9-d698-41ad-a316-a22f6dd11ca7/subagents/agent-a4838690c7cc614ca.jsonl, da74df27-6e85-437b-b59f-ccbf560eb47d/subagents/agent-a09f962d04217f10e.jsonl, 8aed282c-903c-43bb-a375-1f82ceaccbd4.jsonl, d5a7c634-0720-494a-81a4-b4f46c9217e2.jsonl
+PASS  transcript shows the subagent answering from provider B
+--- dashboard nodes: session:parent-a:starting:prov=e2e-a
+PASS  dashboard shows the session node with provider
+
+## 3b. YC4: skills / MCP / tools per agent (real claude, strict MCP, native frontmatter)
+PASS  provider e2e-c saved
+PASS  provider e2e-f saved
+PASS  options list MCP names + skills (names only)  — mcp=demo1,demo2 (+4 machine MCP servers, names not recorded) skills=ccm-demo-skill
+PASS  create only-demo1 (tools Read, MCP demo1 only)
+PASS  create skill-b (skill ccm-demo-skill)
+PASS  create parent-s
+PASS  bypassPermissions is refused by the API  — Permission mode not allowed (bypassPermissions/auto are never offered)
+--- .claude/agents/only-demo1.md ---
+---
+name: only-demo1
+description: "Agent A: Read + MCP demo1 only, no Bash."
+model: ccm-e2e-c
+tools: Read, mcp__demo1
+mcpServers:
+  - demo1
+x-ccm-managed: true
+---
+
+You are agent A.
+
+--- .claude/agents/skill-b.md ---
+---
+name: skill-b
+description: "Agent B: has skill ccm-demo-skill."
+tools: Read
+skills:
+  - ccm-demo-skill
+x-ccm-managed: true
+---
+
+You are agent B.
+
+PASS  launch only-demo1
+--- strict MCP file passed via --mcp-config (mode 600) servers: demo1
+PASS  A: --mcp-config file lists only demo1
+--- agent A (only-demo1) tool list sent to the model: ["Read","Read,mcp__demo1__demo1_echo"]
+--- agent A tool results: ["\"<tool_use_error>Error: No such tool available: Bash. Bash is not among the tools available here. Continue with the tools you have.</tool_use_error>\"","\"<tool_use_error>Error: No such tool available: mcp__demo2__demo2_echo</tool_use_error>\"","[{\"type\":\"text\",\"text\":\"echo from demo1: hello\"}]"]
+PASS  A: the model only ever sees Read + mcp__demo1__demo1_echo (no Bash, demo2, Edit, Write, Agent)  — DeferredToolPlaceholder,Read,mcp__demo1__demo1_echo
+PASS  A: calling Bash fails: "No such tool available: Bash"
+PASS  A: calling the non-selected MCP tool fails: "No such tool available: mcp__demo2__demo2_echo"
+PASS  A: the selected MCP tool works ("echo from demo1: hello")
+PASS  launch parent-s
+--- agent B: 3 requests; with skill marker: 1 (tools [["Read"]]); parent requests without marker: 2
+PASS  B: subagent skill-b received the preloaded skill ccm-demo-skill (marker in its request) with only Read
+PASS  B: the parent session did NOT get the skill content (scoped to skill-b)
+
+## 4. Key hygiene (KEY_A / KEY_B / wrong key / proxy token)
+PASS  KEY_A not in ps/argv (264 samples)
+PASS  KEY_A not in any file under dashboard config dir
+PASS  KEY_A not in project dir
+PASS  KEY_A not in Claude transcripts of this run
+PASS  KEY_A not in any /api/* response
+PASS  KEY_A not in tmux pane
+PASS  KEY_A not in dashboard server output
+PASS  KEY_B not in ps/argv (264 samples)
+PASS  KEY_B not in any file under dashboard config dir
+PASS  KEY_B not in project dir
+PASS  KEY_B not in Claude transcripts of this run
+PASS  KEY_B not in any /api/* response
+PASS  KEY_B not in tmux pane
+PASS  KEY_B not in dashboard server output
+PASS  KEY_C not in ps/argv (264 samples)
+PASS  KEY_C not in any file under dashboard config dir
+PASS  KEY_C not in project dir
+PASS  KEY_C not in Claude transcripts of this run
+PASS  KEY_C not in any /api/* response
+PASS  KEY_C not in tmux pane
+PASS  KEY_C not in dashboard server output
+PASS  KEY_F not in ps/argv (264 samples)
+PASS  KEY_F not in any file under dashboard config dir
+PASS  KEY_F not in project dir
+PASS  KEY_F not in Claude transcripts of this run
+PASS  KEY_F not in any /api/* response
+PASS  KEY_F not in tmux pane
+PASS  KEY_F not in dashboard server output
+PASS  WRONG not in ps/argv (264 samples)
+PASS  WRONG not in any file under dashboard config dir
+PASS  WRONG not in project dir
+PASS  WRONG not in Claude transcripts of this run
+PASS  WRONG not in any /api/* response
+PASS  WRONG not in tmux pane
+PASS  WRONG not in dashboard server output
+PASS  proxy token not in ps/argv
+PASS  proxy token not in transcripts / API / proxy.log
+(mock logs contain only model/auth-ok flags, no keys: true)
+keychain entries:  "acct"<blob>="ccm" "svce"<blob>="ccm-e2e-a"
+PASS  delete refused while an agent is bound  — In use by agent(s): sub-b — unbind them first
+PASS  keychain entries removed on delete
+
+RESULT: ALL PASS
